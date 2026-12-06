@@ -17,9 +17,8 @@ This is a teaching repository for MLflow, YOLO object detection, model versionin
 
 ```bash
 uv sync                                # install dependencies
-uv run train.py                        # train and log the YOLO model to MLflow
+uv run train.py                        # train, log, and register the YOLO model
 uv run mlflow ui --port 5000           # open the tracking UI at http://localhost:5000
-uv run register.py                     # register and version the model
 docker build -t yolo-mlflow .          # build the deployment image
 docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:8080
 ```
@@ -33,8 +32,7 @@ runs/         YOLO training outputs from each run (ignored by git)
 mlflow.db     Local MLflow SQLite store with runs and registered model versions (ignored by git)
 mlruns/       Local MLflow artifact store (ignored by git)
 docker/       Deployment code that serves the registered model
-train.py      Trains YOLO and logs params, metrics, artifacts, and the model
-register.py   Registers the newest training run as a new model version
+train.py      Trains YOLO, logs params, metrics, artifacts, and the model, and registers a version
 Dockerfile    Builds the deployment image with the local MLflow store
 ```
 

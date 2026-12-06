@@ -5,8 +5,8 @@ A teaching repository for **MLflow**, **YOLO object detection**, **model version
 model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
-MLflow dependency, the dataset downloader, and a YOLO training script; model registration and
-deployment are added in follow-up steps.
+MLflow dependency, the dataset downloader, and a YOLO training script that also registers the
+model; deployment is added in a follow-up step.
 
 ## Requirements
 
@@ -64,8 +64,9 @@ uv run train.py
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
 the 4 training images, evaluates on the 4 test images, and logs parameters, train/validation/
-test metrics, the training artifacts, and the best model to MLflow. It prints the run id when
-it finishes.
+test metrics, the training artifacts, and the best model to MLflow. It also registers the
+model as a new `yolo-detector` version: the first run creates version 1, the next run creates
+version 2, and so on. The script prints both the run id and the registered model URI.
 
 ### 5. Open the local MLflow UI
 
@@ -74,6 +75,7 @@ uv run mlflow ui --port 5000
 ```
 
 Open <http://localhost:5000>, choose the `yolo-training` experiment, and inspect the run.
+The **Models** tab shows the registered `yolo-detector` versions.
 MLflow is installed by `uv sync` like any other Python dependency; there is no MLflow
 container and no remote server.
 
@@ -109,8 +111,8 @@ not to run MLflow itself.
 - The Ultralytics output folder (including `results.csv`, plots, and weights) is stored as
   the run's `training` artifact.
 - The best weights are additionally logged as an MLflow PythonModel (`mlflow.pyfunc.log_model`)
-  with the wrapper from `src/yolo_model.py`. The run therefore contains a loadable model that
-  the next step can register and version.
+  with the wrapper from `src/yolo_model.py`, then registered with `mlflow.register_model` as a
+  new version of `yolo-detector`. Every training run adds the next version.
 
 Ultralytics ships its own MLflow callback. `train.py` disables it during training so this run
 contains one clean, explicit set of logs instead of duplicates.

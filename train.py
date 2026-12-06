@@ -18,6 +18,7 @@ DATA_YAML = "data/data.yaml"
 MODELS_DIR = Path("models")
 BASE_MODEL = "yolo11n.pt"
 MODEL_ARTIFACT_NAME = "model"
+MODEL_NAME = "yolo-detector"
 EPOCHS = 1
 IMAGE_SIZE = 320
 BATCH_SIZE = 4
@@ -105,19 +106,24 @@ def train() -> str:
             log_training_metrics(model.trainer.metrics, save_dir)
             log_test_metrics(model, save_dir)
 
-            # Save the best weights as an MLflow model. Registering this model
-            # in the next step is what gives the deployment a versioned artifact.
-            mlflow.pyfunc.log_model(
+            # Save the best weights as an MLflow model, then register it so later
+            # steps can load a versioned model by name.
+            logged_model = mlflow.pyfunc.log_model(
                 name=MODEL_ARTIFACT_NAME,
                 python_model=YoloModel(),
                 artifacts={"weights": str(save_dir / "weights" / "best.pt")},
                 code_paths=["src"],
                 pip_requirements=["ultralytics"],
             )
+            model_version = mlflow.register_model(
+                model_uri=logged_model.model_uri,
+                name=MODEL_NAME,
+            )
 
             # The run's artifacts include results.csv, plots, and model weights.
             mlflow.log_artifacts(save_dir, artifact_path="training")
             print(f"MLflow run id: {run.info.run_id}")
+            print(f"Registered model: models:/{MODEL_NAME}/{model_version.version}")
             print("Open the results with: uv run mlflow ui --port 5000")
             return run.info.run_id
     finally:
