@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Instructions for coding agents working in this repository.
+
+## Project overview
+
+This is a teaching repository for MLflow, YOLO object detection, model versioning, and Docker deployment. It demonstrates one complete local workflow: train a YOLO model, track the experiment, register a model version, and serve it in a container. Every change should make these concepts easier for a newcomer to understand.
+
+## Toolchain
+
+- Python 3.12.
+- `uv` for dependency and environment management. Use `uv` only: no pip commands and no manual virtualenv activation.
+- Docker for deployment.
+- Everything runs locally. MLflow stores tracking data and registered models in `mlruns/`; there are no cloud services.
+
+## Common commands
+
+```bash
+uv sync                                # install dependencies
+uv run train.py                        # train and log the YOLO model to MLflow
+uv run mlflow ui --port 5000           # open the tracking UI at http://localhost:5000
+uv run register.py                     # register and version the model
+docker build -t yolo-mlflow .          # build the deployment image
+docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:8080
+```
+
+## Project structure
+
+```text
+src/          Shared Python code; src/yolo_model.py wraps YOLO for the Model Registry
+models/       Base YOLO weights downloaded during training (ignored by git)
+mlruns/       Local MLflow tracking store and registered model versions (ignored by git)
+docker/       Deployment code that serves the registered model
+train.py      Trains YOLO and logs params, metrics, artifacts, and the model
+register.py   Registers the newest training run as a new model version
+Dockerfile    Builds the deployment image, including the local mlruns/ store
+```
+
+## Code style
+
+- Add type hints to all functions.
+- Add a docstring to every public function.
+- Keep files small: under 150 lines.
+- Prefer plain, linear code. Do not add clever abstractions.
+- Comments should explain the MLflow concept being demonstrated, not restate what the code does.
+
+## Do not
+
+- Do not add new dependencies without justifying them in the pull request.
+- Do not use cloud services: no remote tracking server, no S3 artifact store, no managed model registry.
+- Do not introduce CI/CD, pre-commit hooks, or formatting configuration beyond the basics.
+- Do not hide simple steps behind wrappers, scripts, or Makefiles.
+
+## Docs rule
+
+Every script must be readable top-to-bottom by a newcomer. If a step needs context, add it as a comment in the script or as a section in the README. Never rely on hidden magic.
