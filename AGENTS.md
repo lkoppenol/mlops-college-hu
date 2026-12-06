@@ -29,6 +29,7 @@ docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:808
 ```text
 src/          Shared Python code; src/yolo_model.py wraps YOLO for the Model Registry
 models/       Base YOLO weights downloaded during training (ignored by git)
+runs/         YOLO training outputs from each run (ignored by git)
 mlflow.db     Local MLflow SQLite store with runs and registered model versions (ignored by git)
 mlruns/       Local MLflow artifact store (ignored by git)
 docker/       Deployment code that serves the registered model

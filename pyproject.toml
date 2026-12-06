@@ -4,4 +4,18 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "mlflow>=3.18.0",
+    "torch>=2.0; sys_platform == 'linux'",
+    "torchvision>=0.15; sys_platform == 'linux'",
+    "ultralytics>=8.4.228",
 ]
+
+# CPU-only PyTorch on Linux keeps installs and the Docker image small; this
+# teaching repository trains on a few images and does not need CUDA.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
