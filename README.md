@@ -64,7 +64,8 @@ uv run train.py
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
 the 4 training images, evaluates on the 4 test images, and logs parameters, train/validation/
-test metrics, and the training artifacts to MLflow. It prints the run id when it finishes.
+test metrics, the training artifacts, and the best model to MLflow. It prints the run id when
+it finishes.
 
 ### 5. Open the local MLflow UI
 
@@ -107,6 +108,9 @@ not to run MLflow itself.
   `train/*` and `val/*`. A separate evaluation on the test split is logged as `test/*`.
 - The Ultralytics output folder (including `results.csv`, plots, and weights) is stored as
   the run's `training` artifact.
+- The best weights are additionally logged as an MLflow PythonModel (`mlflow.pyfunc.log_model`)
+  with the wrapper from `src/yolo_model.py`. The run therefore contains a loadable model that
+  the next step can register and version.
 
 Ultralytics ships its own MLflow callback. `train.py` disables it during training so this run
 contains one clean, explicit set of logs instead of duplicates.

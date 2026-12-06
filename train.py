@@ -11,10 +11,13 @@ from pathlib import Path
 import mlflow
 from ultralytics import YOLO, settings
 
+from src.yolo_model import YoloModel
+
 EXPERIMENT_NAME = "yolo-training"
 DATA_YAML = "data/data.yaml"
 MODELS_DIR = Path("models")
 BASE_MODEL = "yolo11n.pt"
+MODEL_ARTIFACT_NAME = "model"
 EPOCHS = 1
 IMAGE_SIZE = 320
 BATCH_SIZE = 4
@@ -101,6 +104,16 @@ def train() -> str:
 
             log_training_metrics(model.trainer.metrics, save_dir)
             log_test_metrics(model, save_dir)
+
+            # Save the best weights as an MLflow model. Registering this model
+            # in the next step is what gives the deployment a versioned artifact.
+            mlflow.pyfunc.log_model(
+                name=MODEL_ARTIFACT_NAME,
+                python_model=YoloModel(),
+                artifacts={"weights": str(save_dir / "weights" / "best.pt")},
+                code_paths=["src"],
+                pip_requirements=["ultralytics"],
+            )
 
             # The run's artifacts include results.csv, plots, and model weights.
             mlflow.log_artifacts(save_dir, artifact_path="training")
