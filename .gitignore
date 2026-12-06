@@ -224,3 +224,10 @@ __marimo__/
 
 # Downloaded dataset
 data/
+
+# Local MLflow store
+mlflow.db
+mlflow.db-journal
+mlflow.db-wal
+mlflow.db-shm
+mlruns/
