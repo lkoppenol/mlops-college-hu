@@ -5,13 +5,17 @@ A teaching repository for **MLflow**, **YOLO object detection**, **model version
 model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
-MLflow dependency, and the dataset downloader; training, registration, and deployment are
-added in follow-up steps.
+MLflow dependency, the dataset downloader, and a YOLO training script that also registers the
+model; deployment is added in a follow-up step.
 
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
 - Docker, for the deployment step later
+
+On Linux, `uv sync` installs CPU-only PyTorch wheels to keep downloads and the Docker image
+small. If you have a CUDA GPU and want to use it, remove the `torch` and `torchvision`
+sources from `pyproject.toml`.
 
 ## Quickstart
 
@@ -52,14 +56,28 @@ data/
 Use `uv run download_data.py --force` to download the data again. The `data/` directory is
 ignored by git, so every clone downloads its own copy.
 
-### 4. Start the local MLflow UI
+### 4. Train and track the model
+
+```bash
+uv run train.py
+```
+
+The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
+the 4 training images, evaluates on the 4 test images, and logs parameters, train/validation/
+test metrics, the training artifacts, and the best model to MLflow. It also registers the
+model as a new `yolo-detector` version: the first run creates version 1, the next run creates
+version 2, and so on. The script prints both the run id and the registered model URI.
+
+### 5. Open the local MLflow UI
 
 ```bash
 uv run mlflow ui --port 5000
 ```
 
-Open <http://localhost:5000>. MLflow is installed by `uv sync` like any other Python
-dependency; there is no MLflow container and no remote server.
+Open <http://localhost:5000>, choose the `yolo-training` experiment, and inspect the run.
+The **Models** tab shows the registered `yolo-detector` versions.
+MLflow is installed by `uv sync` like any other Python dependency; there is no MLflow
+container and no remote server.
 
 ## Local MLflow
 
@@ -79,6 +97,28 @@ MLflow 3 stores its data locally in two places:
 Both are ignored by git. Training scripts use the same local store, so every run, metric, and
 artifact stays on your machine. Docker is only used later to serve the final trained model,
 not to run MLflow itself.
+
+## Training and tracking
+
+`train.py` connects the YOLO fine-tuning step to MLflow:
+
+- `mlflow.set_experiment("yolo-training")` groups all training attempts.
+- `mlflow.start_run()` creates one run per execution.
+- Parameters such as the base model, epochs, image size, and batch size are logged with
+  `mlflow.log_params`.
+- Training losses and validation metrics are logged from the Ultralytics results as
+  `train/*` and `val/*`. A separate evaluation on the test split is logged as `test/*`.
+- The Ultralytics output folder (including `results.csv`, plots, and weights) is stored as
+  the run's `training` artifact.
+- The best weights are additionally logged as an MLflow PythonModel (`mlflow.pyfunc.log_model`)
+  with the wrapper from `src/yolo_model.py`, then registered with `mlflow.register_model` as a
+  new version of `yolo-detector`. Every training run adds the next version.
+
+Ultralytics ships its own MLflow callback. `train.py` disables it during training so this run
+contains one clean, explicit set of logs instead of duplicates.
+
+Run it with `uv run train.py` and compare runs in the UI. The `runs/` and `models/` folders
+are local scratch space and are ignored by git.
 
 ## Why COCO8?
 

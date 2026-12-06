@@ -231,3 +231,7 @@ mlflow.db-journal
 mlflow.db-wal
 mlflow.db-shm
 mlruns/
+
+# YOLO weights and training outputs
+models/*.pt
+runs/
