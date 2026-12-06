@@ -4,8 +4,9 @@ A teaching repository for **MLflow**, **YOLO object detection**, **model version
 **Docker deployment**. The goal is a complete local workflow: download a dataset, train a
 model, track the experiment, register a version, and serve it in a container.
 
-The repository is built step by step. It currently contains the uv project setup and the
-dataset downloader; training, registration, and deployment are added in follow-up steps.
+The repository is built step by step. It currently contains the uv project setup, the local
+MLflow dependency, and the dataset downloader; training, registration, and deployment are
+added in follow-up steps.
 
 ## Requirements
 
@@ -50,6 +51,34 @@ data/
 
 Use `uv run download_data.py --force` to download the data again. The `data/` directory is
 ignored by git, so every clone downloads its own copy.
+
+### 4. Start the local MLflow UI
+
+```bash
+uv run mlflow ui --port 5000
+```
+
+Open <http://localhost:5000>. MLflow is installed by `uv sync` like any other Python
+dependency; there is no MLflow container and no remote server.
+
+## Local MLflow
+
+MLflow runs inside the same uv-managed environment as the rest of the project. The `mlflow`
+command is available through `uv run`, so starting the UI does not require Docker, an account,
+or a second service:
+
+```bash
+uv run mlflow ui --port 5000
+```
+
+MLflow 3 stores its data locally in two places:
+
+- `mlflow.db`: experiment and run metadata plus registered model versions (SQLite)
+- `mlruns/`: run artifacts such as model weights and training outputs
+
+Both are ignored by git. Training scripts use the same local store, so every run, metric, and
+artifact stays on your machine. Docker is only used later to serve the final trained model,
+not to run MLflow itself.
 
 ## Why COCO8?
 

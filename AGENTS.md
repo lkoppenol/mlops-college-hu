@@ -11,7 +11,7 @@ This is a teaching repository for MLflow, YOLO object detection, model versionin
 - Python 3.12.
 - `uv` for dependency and environment management. Use `uv` only: no pip commands and no manual virtualenv activation.
 - Docker for deployment.
-- Everything runs locally. MLflow stores tracking data and registered models in `mlruns/`; there are no cloud services.
+- Everything runs locally. MLflow is a Python dependency, not a container: run metadata and registered models live in `mlflow.db`, while artifacts live in `mlruns/`. There are no cloud services.
 
 ## Common commands
 
@@ -29,11 +29,12 @@ docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:808
 ```text
 src/          Shared Python code; src/yolo_model.py wraps YOLO for the Model Registry
 models/       Base YOLO weights downloaded during training (ignored by git)
-mlruns/       Local MLflow tracking store and registered model versions (ignored by git)
+mlflow.db     Local MLflow SQLite store with runs and registered model versions (ignored by git)
+mlruns/       Local MLflow artifact store (ignored by git)
 docker/       Deployment code that serves the registered model
 train.py      Trains YOLO and logs params, metrics, artifacts, and the model
 register.py   Registers the newest training run as a new model version
-Dockerfile    Builds the deployment image, including the local mlruns/ store
+Dockerfile    Builds the deployment image with the local MLflow store
 ```
 
 ## Code style
