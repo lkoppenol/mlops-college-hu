@@ -26,7 +26,8 @@ flowchart TB
         service <--> monitoring[Monitoring]
     end
 
-    training_flow --> model[(Model artifact)] --> serving_flow
+    training_flow -->|"Step 1: Registering the model"| model[(Model artifact)]
+    model -->|"Step 2: Deployment"| serving_flow
 ```
 
 Preprocessing turns the downloaded data into YOLO train/test folders, training produces an
