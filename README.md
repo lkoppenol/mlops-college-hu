@@ -13,21 +13,20 @@ model; deployment is added in a follow-up step.
 Rectangles are processes and cylinders are artifacts:
 
 ```mermaid
-flowchart LR
-    data[(Data)]
-    preprocess[Preprocessing]
-    training[Training]
-    evaluation[Evaluation]
-    model[(Model artifact)]
-    service[Inference service]
-    monitoring[Monitoring]
-    business[Business process]
+flowchart TB
+    subgraph training_flow["Training pipeline"]
+        direction LR
+        data[(Data)] --> preprocess[Preprocessing] --> training[Training] --> evaluation[Evaluation]
+        evaluation -.->|"optional retrain"| training
+    end
 
-    data --> preprocess --> training --> evaluation
-    evaluation -.->|"optional retrain"| training
-    training --> model --> service
-    service <--> monitoring
-    business --> service
+    subgraph serving_flow["Serving"]
+        direction LR
+        business[Business process] --> service[Inference service]
+        service <--> monitoring[Monitoring]
+    end
+
+    training_flow --> model[(Model artifact)] --> serving_flow
 ```
 
 Preprocessing turns the downloaded data into YOLO train/test folders, training produces an
