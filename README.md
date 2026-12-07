@@ -8,6 +8,33 @@ The repository is built step by step. It currently contains the uv project setup
 MLflow dependency, the dataset downloader, and a YOLO training script that also registers the
 model; deployment is added in a follow-up step.
 
+## Process overview
+
+Rectangles are processes and cylinders are artifacts:
+
+```mermaid
+flowchart TB
+    subgraph training_flow["Training pipeline"]
+        direction LR
+        data[(Data)] --> preprocess[Preprocessing] --> training[Training] --> evaluation[Evaluation]
+        evaluation -.->|"optional retrain"| training
+    end
+
+    subgraph serving_flow["Serving"]
+        direction LR
+        business[Business process] --> service[Inference service]
+        service <--> monitoring[Monitoring]
+    end
+
+    training_flow -->|"Step 1: Registering the model"| model[(Model artifact)]
+    model -->|"Step 2: Deployment"| serving_flow
+```
+
+Preprocessing turns the downloaded data into YOLO train/test folders, training produces an
+MLflow model artifact, and the registered model is what an inference service loads. The
+inference service, monitoring, and business process are shown for context and are added in
+later steps.
+
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
