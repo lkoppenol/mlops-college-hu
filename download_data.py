@@ -1,6 +1,6 @@
-"""Download COCO8 and arrange it as YOLO train/test folders.
+"""Download a COCO subset and arrange it as YOLO train/test folders.
 
-Run with: uv run download_data.py
+Run with: uv run download_data.py --images 16
 """
 
 from __future__ import annotations
@@ -15,9 +15,12 @@ from ultralytics.utils.checks import check_yaml
 from ultralytics.utils.downloads import safe_download
 
 DATA_DIR = Path("data")
-DATASET_URL = "https://github.com/ultralytics/assets/releases/download/v0.0.0/coco8.zip"
+DATASET_URL = "https://github.com/ultralytics/assets/releases/download/v0.0.0/coco{images}.zip"
 
-# COCO8 uses the standard 80 COCO classes; reuse their names from the Ultralytics config.
+# The available COCO subsets, each with an equal train and val split.
+IMAGE_COUNTS = (8, 16, 32, 64)
+
+# All subsets use the standard 80 COCO classes; reuse their names from the Ultralytics config.
 COCO_NAMES = YAML.load(check_yaml("coco8.yaml"))["names"]
 
 
@@ -44,8 +47,15 @@ def write_data_yaml() -> None:
 
 
 def main() -> None:
-    """Download the dataset once, unless --force is passed."""
-    parser = argparse.ArgumentParser(description="Download COCO8 as YOLO train/test folders.")
+    """Download the requested COCO subset once, unless --force is passed."""
+    parser = argparse.ArgumentParser(description="Download a COCO subset as YOLO train/test folders.")
+    parser.add_argument(
+        "--images",
+        type=int,
+        choices=IMAGE_COUNTS,
+        default=8,
+        help="total number of images to download (default: %(default)s)",
+    )
     parser.add_argument("--force", action="store_true", help="replace existing data/")
     args = parser.parse_args()
 
@@ -55,7 +65,8 @@ def main() -> None:
         shutil.rmtree(DATA_DIR)
     DATA_DIR.mkdir(exist_ok=True)
 
-    dataset = safe_download(DATASET_URL, dir=DATA_DIR, unzip=True, delete=True)
+    url = DATASET_URL.format(images=args.images)
+    dataset = safe_download(url, dir=DATA_DIR, unzip=True, delete=True)
     arrange_dataset(dataset)
     write_data_yaml()
 

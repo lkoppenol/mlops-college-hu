@@ -80,8 +80,19 @@ data/
     └── labels/   4 matching YOLO label files
 ```
 
-Use `uv run download_data.py --force` to download the data again. The `data/` directory is
-ignored by git, so every clone downloads its own copy.
+Use `--images` to choose a larger COCO subset. Every subset has an equal number of train and
+test images:
+
+| `--images` | Archive | Train | Test | Download |
+| ---------- | ------- | ----- | ---- | -------- |
+| 8 (default) | COCO8 | 4 | 4 | 433 KB |
+| 16 | COCO16 | 8 | 8 | 1.1 MB |
+| 32 | COCO32 | 16 | 16 | 2.0 MB |
+| 64 | COCO64 | 32 | 32 | 3.7 MB |
+
+For example, `uv run download_data.py --images 32` gives 16 train and 16 test images. Use
+`uv run download_data.py --force` to download the data again. The `data/` directory is ignored
+by git, so every clone downloads its own copy.
 
 ### 4. Train and save the model
 
@@ -164,16 +175,16 @@ slow to download, and slow to train. COCO8 keeps all of that out of the way:
   coordinates, so no conversion step is needed.
 - **Public and stable**: the images come from the official Ultralytics release asset, with no
   account, API key, or Roboflow workspace required.
-- **Real split**: COCO8 provides 4 train and 4 val images. This downloader maps the val split
-  to `test`, which gives the `train/` and `test/` folders requested for the exercise.
+- **Real split**: the COCO subsets provide separate train and val images. This downloader maps
+  the val split to `test`, which gives the `train/` and `test/` folders requested for the
+  exercise.
 - **Standard classes**: labels use the regular 80 COCO class names, so the resulting
   `data.yaml` works with any YOLO training command.
 
-The trade-off is that 8 images cannot teach model accuracy. That is intentional: this
+The trade-off is that even 64 images cannot teach model accuracy. That is intentional: this
 repository teaches the **MLOps workflow** (tracking, versioning, deployment), so the dataset
-should be the least interesting part. For a slightly larger run, COCO128 (about 7 MB) works
-too, but its validation split reuses the training images, which makes it less honest as a
-test set. The Ultralytics African Wildlife dataset (about 100 MB, 4 classes) has a proper
+should be the least interesting part. Use `--images 16`, `32`, or `64` when a longer training
+run is useful. The Ultralytics African Wildlife dataset (about 100 MB, 4 classes) has a proper
 train/val/test split if you later want a more realistic benchmark.
 
 ## Dataset configuration
@@ -192,8 +203,8 @@ names:
 ```
 
 The file is generated with an absolute path so YOLO can find the images no matter where the
-command runs. Because COCO8 only provides a train/val split, both `val` and `test` point at
-the 4-image test folder.
+command runs. Because the COCO subsets only provide a train/val split, both `val` and `test`
+point at the test folder.
 
 ## Developing with AI agents
 
