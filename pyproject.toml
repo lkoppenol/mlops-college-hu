@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "mlflow>=3.18.0",
+    "pyyaml>=6.0",
     "torch>=2.0; sys_platform == 'linux'",
     "torchvision>=0.15; sys_platform == 'linux'",
     "ultralytics>=8.4.228",
