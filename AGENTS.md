@@ -17,7 +17,8 @@ This is a teaching repository for MLflow, YOLO object detection, model versionin
 
 ```bash
 uv sync                                # install dependencies
-uv run train.py                        # train, log, and register the YOLO model
+uv run train.py                        # train the YOLO model and print performance
+uv run train_and_save.py               # train, log to MLflow, and register the model
 uv run mlflow ui --port 5000           # open the tracking UI at http://localhost:5000
 docker build -t yolo-mlflow .          # build the deployment image
 docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:8080
@@ -26,13 +27,14 @@ docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:808
 ## Project structure
 
 ```text
-src/          Shared Python code; src/yolo_model.py wraps YOLO for the Model Registry
+src/          Shared Python code: training/evaluation and the MLflow model wrapper
 models/       Base YOLO weights downloaded during training (ignored by git)
 runs/         YOLO training outputs from each run (ignored by git)
 mlflow.db     Local MLflow SQLite store with runs and registered model versions (ignored by git)
 mlruns/       Local MLflow artifact store (ignored by git)
 docker/       Deployment code that serves the registered model
-train.py      Trains YOLO, logs params, metrics, artifacts, and the model, and registers a version
+train.py           Trains YOLO and prints performance without MLflow
+train_and_save.py  Trains YOLO, logs to MLflow, and registers the model
 Dockerfile    Builds the deployment image with the local MLflow store
 ```
 

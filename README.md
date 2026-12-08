@@ -5,8 +5,8 @@ A teaching repository for **MLflow**, **YOLO object detection**, **model version
 model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
-MLflow dependency, the dataset downloader, and a YOLO training script that also registers the
-model; deployment is added in a follow-up step.
+MLflow dependency, the dataset downloader, and two YOLO training scripts: one prints
+performance, the other logs and registers the model. Deployment is added in a follow-up step.
 
 ## Process overview
 
@@ -30,10 +30,10 @@ flowchart TB
     model -->|"Step 2: Deployment"| serving_flow
 ```
 
-Preprocessing turns the downloaded data into YOLO train/test folders, training produces an
-MLflow model artifact, and the registered model is what an inference service loads. The
-inference service, monitoring, and business process are shown for context and are added in
-later steps.
+Preprocessing turns the downloaded data into YOLO train/test folders, the train-and-save
+script registers an MLflow model artifact, and that registered model is what an inference
+service loads. The inference service, monitoring, and business process are shown for context
+and are added in later steps.
 
 ## Requirements
 
@@ -83,10 +83,10 @@ data/
 Use `uv run download_data.py --force` to download the data again. The `data/` directory is
 ignored by git, so every clone downloads its own copy.
 
-### 4. Train and track the model
+### 4. Train and save the model
 
 ```bash
-uv run train.py
+uv run train_and_save.py
 ```
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
@@ -94,6 +94,8 @@ the 4 training images, evaluates on the 4 test images, and logs parameters, trai
 test metrics, the training artifacts, and the best model to MLflow. It also registers the
 model as a new `yolo-detector` version: the first run creates version 1, the next run creates
 version 2, and so on. The script prints both the run id and the registered model URI.
+
+To train without MLflow and only print the performance metrics, run `uv run train.py`.
 
 ### 5. Open the local MLflow UI
 
@@ -121,13 +123,16 @@ MLflow 3 stores its data locally in two places:
 - `mlflow.db`: experiment and run metadata plus registered model versions (SQLite)
 - `mlruns/`: run artifacts such as model weights and training outputs
 
-Both are ignored by git. Training scripts use the same local store, so every run, metric, and
-artifact stays on your machine. Docker is only used later to serve the final trained model,
-not to run MLflow itself.
+Both are ignored by git. `train_and_save.py` uses the same local store, so every run, metric,
+and artifact stays on your machine. Docker is only used later to serve the final trained
+model, not to run MLflow itself.
 
 ## Training and tracking
 
-`train.py` connects the YOLO fine-tuning step to MLflow:
+`train.py` fine-tunes YOLO and evaluates it on the test split, then prints the performance
+metrics. It does not import MLflow or save any model.
+
+`train_and_save.py` uses the same training step and connects it to MLflow:
 
 - `mlflow.set_experiment("yolo-training")` groups all training attempts.
 - `mlflow.start_run()` creates one run per execution.
@@ -141,11 +146,12 @@ not to run MLflow itself.
   with the wrapper from `src/yolo_model.py`, then registered with `mlflow.register_model` as a
   new version of `yolo-detector`. Every training run adds the next version.
 
-Ultralytics ships its own MLflow callback. `train.py` disables it during training so this run
-contains one clean, explicit set of logs instead of duplicates.
+Ultralytics ships its own MLflow callback. The shared training step in `src/training.py`
+disables it during training so the explicit logs in `train_and_save.py` are the only ones.
 
-Run it with `uv run train.py` and compare runs in the UI. The `runs/` and `models/` folders
-are local scratch space and are ignored by git.
+Run `uv run train.py` for a quick performance check, or `uv run train_and_save.py` to compare
+runs in the UI. The `runs/` and `models/` folders are local scratch space and are ignored by
+git.
 
 ## Why COCO8?
 
