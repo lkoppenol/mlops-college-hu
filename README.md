@@ -80,19 +80,24 @@ data/
     └── labels/   4 matching YOLO label files
 ```
 
-Use `--images` to choose a larger COCO subset. Every subset has an equal number of train and
-test images:
+Use `--images` to choose the dataset size. The small presets ship with an equal number of
+train and test images, while custom counts are built from labeled COCO2017 val2017 images
+with a deterministic 75/25 split:
 
-| `--images` | Archive | Train | Test | Download |
-| ---------- | ------- | ----- | ---- | -------- |
+| `--images` | Source | Train | Test | Download |
+| ---------- | ------ | ----- | ---- | -------- |
 | 8 (default) | COCO8 | 4 | 4 | 433 KB |
 | 16 | COCO16 | 8 | 8 | 1.1 MB |
 | 32 | COCO32 | 16 | 16 | 2.0 MB |
 | 64 | COCO64 | 32 | 32 | 3.7 MB |
+| 100-4953 | COCO2017 val2017 | 75% | 25% | 49 MB + about 0.16 MB per image |
 
-For example, `uv run download_data.py --images 32` gives 16 train and 16 test images. Use
-`uv run download_data.py --force` to download the data again. The `data/` directory is ignored
-by git, so every clone downloads its own copy.
+For example, `uv run download_data.py --images 32` gives 16 train and 16 test images, and
+`uv run download_data.py --images 500` gives about 375 train and 125 test images. Custom
+subsets take the first `N` labeled val2017 images and hold out every fourth image for test.
+A 500-image subset downloads about 130 MB; the 4,953-image maximum downloads about 860 MB
+and takes noticeably longer to train. Use `uv run download_data.py --force` to download the
+data again. The `data/` directory is ignored by git, so every clone downloads its own copy.
 
 ### 4. Train and save the model
 
@@ -101,7 +106,7 @@ uv run train_and_save.py
 ```
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
-the 4 training images, evaluates on the 4 test images, and logs parameters, train/validation/
+the training images, evaluates on the test images, and logs parameters, train/validation/
 test metrics, the training artifacts, and the best model to MLflow. It also registers the
 model as a new `yolo-detector` version: the first run creates version 1, the next run creates
 version 2, and so on. The script prints both the run id and the registered model URI.
@@ -169,23 +174,24 @@ git.
 Many YOLO datasets are hundreds of megabytes, which makes a teaching repository slow to clone,
 slow to download, and slow to train. COCO8 keeps all of that out of the way:
 
-- **Tiny**: the archive is about 433 KB and contains 8 images, so downloads and training runs
-  take seconds instead of hours.
+- **Tiny**: the default archive is about 433 KB and contains 8 images, so downloads and
+  training runs take seconds instead of hours.
 - **Labeled**: every image has a YOLO `.txt` label file with class id and normalized box
   coordinates, so no conversion step is needed.
-- **Public and stable**: the images come from the official Ultralytics release asset, with no
-  account, API key, or Roboflow workspace required.
-- **Real split**: the COCO subsets provide separate train and val images. This downloader maps
-  the val split to `test`, which gives the `train/` and `test/` folders requested for the
-  exercise.
+- **Public and stable**: the images come from the official Ultralytics releases and the COCO
+  image server, with no account, API key, or Roboflow workspace required.
+- **Real split**: preset subsets provide separate train and val images, and custom subsets
+  hold out every fourth val2017 image for `test`. Either way the downloader produces the
+  `train/` and `test/` folders requested for the exercise.
 - **Standard classes**: labels use the regular 80 COCO class names, so the resulting
   `data.yaml` works with any YOLO training command.
 
-The trade-off is that even 64 images cannot teach model accuracy. That is intentional: this
+The trade-off is that small subsets cannot teach model accuracy. That is intentional: this
 repository teaches the **MLOps workflow** (tracking, versioning, deployment), so the dataset
-should be the least interesting part. Use `--images 16`, `32`, or `64` when a longer training
-run is useful. The Ultralytics African Wildlife dataset (about 100 MB, 4 classes) has a proper
-train/val/test split if you later want a more realistic benchmark.
+should be the least interesting part. Use `--images 500` or `--images 1000` when a longer
+training run is useful; larger custom subsets download more data and produce more meaningful
+metrics. The Ultralytics African Wildlife dataset (about 100 MB, 4 classes) has a proper
+train/val/test split if you later want a different benchmark.
 
 ## Dataset configuration
 
@@ -203,8 +209,8 @@ names:
 ```
 
 The file is generated with an absolute path so YOLO can find the images no matter where the
-command runs. Because the COCO subsets only provide a train/val split, both `val` and `test`
-point at the test folder.
+command runs. Both `val` and `test` point at the test folder so training can evaluate on the
+held-out images.
 
 ## Developing with AI agents
 
