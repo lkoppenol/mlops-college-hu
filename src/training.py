@@ -1,12 +1,15 @@
-"""Train a YOLO model and evaluate it on the test split."""
+"""Train a YOLO model and report train and validation precision."""
 
 from __future__ import annotations
 
-import csv
+from collections.abc import Iterator
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from uuid import uuid4
 
 from ultralytics import YOLO, settings
+from ultralytics.utils import LOGGER
 
 DATA_YAML = "data/data.yaml"
 MODELS_DIR = Path("models")
@@ -16,6 +19,18 @@ IMAGE_SIZE = 320
 BATCH_SIZE = 4
 
 
+@contextmanager
+def quiet() -> Iterator[None]:
+    """Hide Ultralytics progress bars and log tables."""
+    was_disabled = LOGGER.disabled
+    LOGGER.disabled = True
+    try:
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            yield
+    finally:
+        LOGGER.disabled = was_disabled
+
+
 def ensure_dataset() -> None:
     """Stop early with a helpful message when the dataset is missing."""
     if not Path(DATA_YAML).exists():
@@ -23,7 +38,7 @@ def ensure_dataset() -> None:
 
 
 def train_model(name: str | None = None) -> tuple[Path, dict[str, float]]:
-    """Train on the training split, evaluate on test, and return the output dir and metrics."""
+    """Train on the training split and return the output dir and precision metrics."""
     ensure_dataset()
     MODELS_DIR.mkdir(exist_ok=True)
     model = YOLO(str(MODELS_DIR / BASE_MODEL))
@@ -34,53 +49,34 @@ def train_model(name: str | None = None) -> tuple[Path, dict[str, float]]:
     original_mlflow_setting = settings["mlflow"]
     settings.update({"mlflow": False})
     try:
-        model.train(
-            data=DATA_YAML,
-            epochs=EPOCHS,
-            imgsz=IMAGE_SIZE,
-            batch=BATCH_SIZE,
-            # Keep outputs in this repository instead of Ultralytics' global runs_dir.
-            save_dir=str(save_dir),
-        )
+        print("Training model")
+        with quiet():
+            model.train(
+                data=DATA_YAML,
+                epochs=EPOCHS,
+                imgsz=IMAGE_SIZE,
+                batch=BATCH_SIZE,
+                # Keep outputs in this repository instead of Ultralytics' global runs_dir.
+                save_dir=str(save_dir),
+                verbose=False,
+            )
+        print("Evaluating model")
+        with quiet():
+            results = model.val(
+                data=DATA_YAML,
+                split="train",
+                imgsz=IMAGE_SIZE,
+                save_dir=str(save_dir / "train"),
+                verbose=False,
+            )
     finally:
         settings.update({"mlflow": original_mlflow_setting})
 
-    metrics = training_metrics(model.trainer.metrics, save_dir)
-    metrics.update(test_metrics(model, save_dir))
+    metrics = {
+        "train/precision": float(results.results_dict["metrics/precision(B)"]),
+        "val/precision": float(model.trainer.metrics["metrics/precision(B)"]),
+    }
     return save_dir, metrics
-
-
-def training_metrics(metrics: dict[str, float], save_dir: Path) -> dict[str, float]:
-    """Return the final train losses and validation metrics."""
-    with (save_dir / "results.csv").open(newline="") as results_file:
-        last_epoch = list(csv.DictReader(results_file))[-1]
-    return {
-        "train/box_loss": float(last_epoch["train/box_loss"]),
-        "train/cls_loss": float(last_epoch["train/cls_loss"]),
-        "train/dfl_loss": float(last_epoch["train/dfl_loss"]),
-        "val/precision": float(metrics["metrics/precision(B)"]),
-        "val/recall": float(metrics["metrics/recall(B)"]),
-        "val/mAP50": float(metrics["metrics/mAP50(B)"]),
-        "val/mAP50-95": float(metrics["metrics/mAP50-95(B)"]),
-    }
-
-
-def test_metrics(model: YOLO, save_dir: Path) -> dict[str, float]:
-    """Evaluate the model on the test split and return the metrics."""
-    results = model.val(
-        data=DATA_YAML,
-        split="test",
-        imgsz=IMAGE_SIZE,
-        save_dir=str(save_dir / "test"),
-        verbose=False,
-    )
-    metrics = results.results_dict
-    return {
-        "test/precision": float(metrics["metrics/precision(B)"]),
-        "test/recall": float(metrics["metrics/recall(B)"]),
-        "test/mAP50": float(metrics["metrics/mAP50(B)"]),
-        "test/mAP50-95": float(metrics["metrics/mAP50-95(B)"]),
-    }
 
 
 def print_metrics(metrics: dict[str, float]) -> None:

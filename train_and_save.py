@@ -23,7 +23,7 @@ MODEL_NAME = "yolo-detector"
 
 
 def train_and_save() -> str:
-    """Train YOLO, log metrics and artifacts, register the model, and return the run id."""
+    """Train YOLO, log precision and artifacts, register the model, and return the run id."""
     # One experiment groups all training attempts; each run is one attempt.
     mlflow.set_experiment(EXPERIMENT_NAME)
 
