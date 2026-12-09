@@ -41,10 +41,6 @@ and the business process are shown for context and are added in later steps.
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
 - Docker, to build and run the inference container
 
-On Linux, `uv sync` installs CPU-only PyTorch wheels to keep downloads and the Docker image
-small. If you have a CUDA GPU and want to use it, remove the `torch` and `torchvision`
-sources from `pyproject.toml`.
-
 ## Quickstart
 
 ### 1. Install uv
@@ -60,6 +56,11 @@ On Windows, follow the [uv installation guide](https://docs.astral.sh/uv/getting
 ```bash
 uv sync
 ```
+
+On a machine with an NVIDIA GPU, change the `pytorch` index URL in `pyproject.toml` from
+`https://download.pytorch.org/whl/cpu` to `https://download.pytorch.org/whl/cu126`, then run
+`uv sync` again. The CUDA build needs a compatible NVIDIA driver and is not available on
+macOS. The Dockerfile always builds with the CPU wheels.
 
 ### 3. Download the dataset
 
