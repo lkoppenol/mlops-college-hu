@@ -20,7 +20,11 @@ uv sync                                # install dependencies
 uv run train.py                        # train the YOLO model and print performance
 uv run train_and_save.py               # train, log to MLflow, and register the model
 uv run mlflow ui --port 5000           # open the tracking UI at http://localhost:5000
-docker build -t yolo-mlflow .          # build the deployment image
+uv run check_champion.py               # check whether a version has the champion alias
+uv run infer.py <image>                # run the champion model on an image path
+uv run mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
+                                       # export the champion for the Docker build
+docker build -t yolo-mlflow .          # build the inference image
 docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:8080
 ```
 
@@ -32,12 +36,12 @@ models/       Base YOLO weights downloaded during training (ignored by git)
 runs/         YOLO training outputs from each run (ignored by git)
 mlflow.db     Local MLflow SQLite store with runs and registered model versions (ignored by git)
 mlruns/       Local MLflow artifact store (ignored by git)
-docker/       Deployment code that serves the registered model
+docker/       Flask inference service; docker/model holds the exported champion (ignored by git)
 train.py           Trains YOLO and prints performance without MLflow
 train_and_save.py  Trains YOLO, logs to MLflow, and registers the model
 check_champion.py  Checks whether the registered model has the champion alias
 infer.py           Runs inference with the champion model on an image path
-Dockerfile    Builds the deployment image with the local MLflow store
+Dockerfile    Builds the inference image with the exported champion model
 ```
 
 ## Code style

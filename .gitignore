@@ -235,3 +235,6 @@ mlruns/
 # YOLO weights and training outputs
 models/*.pt
 runs/
+
+# Champion artifact exported for the Docker build
+docker/model/
