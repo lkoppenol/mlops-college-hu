@@ -130,16 +130,17 @@ remote server.
 uv run train_and_save.py
 ```
 
-The script runs the same training as step 4 and connects it to MLflow. It logs the parameters,
-the two precision metrics, the training artifacts, and the best model. Every run samples a
-random learning rate (`lr0`) between `1e-4` and `1e-1` and logs it as a parameter. It also
-registers the model as a new `yolo-detector` version: the first run creates version 1, the next
-run creates version 2, and so on. Ultralytics' verbose training output is hidden; the script
-prints only the training and evaluation steps, the sampled learning rate, and the precision
-values.
+The script runs the same training as step 4 and connects it to MLflow. It records the
+downloaded files in `data/` as the run's input dataset, then logs the parameters, the two
+precision metrics, the training artifacts, and the best model. Every run samples a random
+learning rate (`lr0`) between `1e-4` and `1e-1` and logs it as a parameter. It also registers
+the model as a new `yolo-detector` version: the first run creates version 1, the next run
+creates version 2, and so on. Ultralytics' verbose training output is hidden; the script prints
+only the training and evaluation steps, the sampled learning rate, and the precision values.
 
 Back in <http://localhost:5000>, choose the `yolo-training` experiment and inspect the new
-run. The **Models** tab shows the registered `yolo-detector` versions.
+run. The run lists its dataset input: the `coco-training-data` name, digest, and local `data/`
+source. The **Models** tab shows the registered `yolo-detector` versions.
 
 ### 7. Promote and check a champion model
 
@@ -229,6 +230,8 @@ is a slightly different experiment that can be compared in the UI.
 
 - `mlflow.set_experiment("yolo-training")` groups all training attempts.
 - `mlflow.start_run()` creates one run per execution.
+- The downloaded files in `data/` are recorded as the run's input dataset with
+  `mlflow.log_input`, so every run is linked to the data it trained on.
 - Parameters such as the base model, epochs, image size, batch size, and the sampled learning
   rate (`lr0`) are logged with `mlflow.log_params`.
 - Train and validation precision are logged as `train/precision` and `val/precision`.
