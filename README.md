@@ -101,35 +101,47 @@ A 500-image subset downloads about 130 MB; the 4,952-image maximum downloads abo
 and takes noticeably longer to train. Use `uv run download_data.py --force` to download the
 data again. The `data/` directory is ignored by git, so every clone downloads its own copy.
 
-### 4. Train and save the model
+### 4. Train the model
 
 ```bash
-uv run train_and_save.py
+uv run train.py
 ```
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
-the training images, reports train and validation precision, and logs only those precision
-metrics, the parameters, the training artifacts, and the best model to MLflow. Every run
-samples a random learning rate (`lr0`) between `1e-4` and `1e-1` and logs it as a parameter.
-It also registers the model as a new `yolo-detector` version: the first run creates version 1,
-the next run creates version 2, and so on. Ultralytics' verbose training output is hidden; the
-script prints only the training and evaluation steps, the sampled learning rate, and the
-precision values.
+the training images and prints the train and validation precision. It does not touch MLflow
+and does not save a model; it is a quick check that training works. Every run samples a random
+learning rate (`lr0`) between `1e-4` and `1e-1`. Ultralytics' verbose training output is
+hidden, so the script prints only the training and evaluation steps, the sampled learning
+rate, and the precision values.
 
-To train without MLflow and only print the precision metrics, run `uv run train.py`.
-
-### 5. Open the local MLflow UI
+### 5. Start the local MLflow UI
 
 ```bash
 uv run mlflow ui --port 5000
 ```
 
-Open <http://localhost:5000>, choose the `yolo-training` experiment, and inspect the run.
-The **Models** tab shows the registered `yolo-detector` versions.
-MLflow is installed by `uv sync` like any other Python dependency; there is no MLflow
-container and no remote server.
+Open <http://localhost:5000> and leave it running while you run the next step. MLflow is
+installed by `uv sync` like any other Python dependency; there is no MLflow container and no
+remote server.
 
-### 6. Promote and check a champion model
+### 6. Train and save the model to MLflow
+
+```bash
+uv run train_and_save.py
+```
+
+The script runs the same training as step 4 and connects it to MLflow. It logs the parameters,
+the two precision metrics, the training artifacts, and the best model. Every run samples a
+random learning rate (`lr0`) between `1e-4` and `1e-1` and logs it as a parameter. It also
+registers the model as a new `yolo-detector` version: the first run creates version 1, the next
+run creates version 2, and so on. Ultralytics' verbose training output is hidden; the script
+prints only the training and evaluation steps, the sampled learning rate, and the precision
+values.
+
+Back in <http://localhost:5000>, choose the `yolo-training` experiment and inspect the new
+run. The **Models** tab shows the registered `yolo-detector` versions.
+
+### 7. Promote and check a champion model
 
 Deployment should only ship a version the team trusts. Mark that version by giving it the
 `champion` alias in the MLflow web interface:
@@ -148,7 +160,7 @@ The script prints `Champion! Ready for deployment` when a version carries the al
 `No champion, not ready for deployment` when no version does. The deployment step in the
 next part of the course uses this check as its release gate.
 
-### 7. Run inference with the champion model
+### 8. Run inference with the champion model
 
 ```bash
 uv run infer.py data/train/images/000000000009.jpg
@@ -157,9 +169,9 @@ uv run infer.py data/train/images/000000000009.jpg
 The script checks for the `champion` alias, loads `models:/yolo-detector@champion` through the
 same MLflow PythonModel wrapper that deployment uses, and prints each detected class with its
 confidence and bounding box. Run it without an argument to use a COCO8 training image. If no
-version is aliased, the script stops and points back to step 6.
+version is aliased, the script stops and points back to step 7.
 
-### 8. Serve the champion model in a container
+### 9. Serve the champion model in a container
 
 Export the champion artifact into the Docker build context, then build and run the image:
 
@@ -226,7 +238,7 @@ is a slightly different experiment that can be compared in the UI.
   new version of `yolo-detector`. Every training run adds the next version.
 
 An alias names one version for a purpose. Give the version you want to deploy the `champion`
-alias (see step 6); `check_champion.py` reports whether that alias currently exists.
+alias (see step 7); `check_champion.py` reports whether that alias currently exists.
 
 Ultralytics ships its own MLflow callback. The shared training step in `src/training.py`
 disables it during training so the explicit logs in `train_and_save.py` are the only ones.
