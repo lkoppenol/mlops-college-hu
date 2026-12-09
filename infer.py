@@ -29,7 +29,7 @@ def main() -> None:
     if not Path(args.image).exists():
         raise SystemExit(f"Image not found: {args.image}")
     if not champion_exists():
-        raise SystemExit("No champion, not ready for deployment. See README step 6.")
+        raise SystemExit("No champion, not ready for deployment. See README step 7.")
 
     model = mlflow.pyfunc.load_model(MODEL_URI)
     detections = model.predict([args.image])[0]
