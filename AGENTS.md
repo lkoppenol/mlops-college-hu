@@ -35,6 +35,7 @@ mlruns/       Local MLflow artifact store (ignored by git)
 docker/       Deployment code that serves the registered model
 train.py           Trains YOLO and prints performance without MLflow
 train_and_save.py  Trains YOLO, logs to MLflow, and registers the model
+check_champion.py  Checks whether the registered model has the champion alias
 Dockerfile    Builds the deployment image with the local MLflow store
 ```
 

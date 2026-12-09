@@ -128,6 +128,25 @@ The **Models** tab shows the registered `yolo-detector` versions.
 MLflow is installed by `uv sync` like any other Python dependency; there is no MLflow
 container and no remote server.
 
+### 6. Promote and check a champion model
+
+Deployment should only ship a version the team trusts. Mark that version by giving it the
+`champion` alias in the MLflow web interface:
+
+1. Start the UI (`uv run mlflow ui --port 5000`) and open the **Models** tab.
+2. Open the `yolo-detector` model and select the version you want to deploy.
+3. Add an alias named `champion` to that version and save it.
+
+Then check the registry from the command line:
+
+```bash
+uv run check_champion.py
+```
+
+The script prints `Champion! Ready for deployment` when a version carries the alias, and
+`No champion, not ready for deployment` when no version does. The deployment step in the
+next part of the course uses this check as its release gate.
+
 ## Local MLflow
 
 MLflow runs inside the same uv-managed environment as the rest of the project. The `mlflow`
@@ -140,7 +159,7 @@ uv run mlflow ui --port 5000
 
 MLflow 3 stores its data locally in two places:
 
-- `mlflow.db`: experiment and run metadata plus registered model versions (SQLite)
+- `mlflow.db`: experiment and run metadata plus registered model versions and aliases (SQLite)
 - `mlruns/`: run artifacts such as model weights and training outputs
 
 Both are ignored by git. `train_and_save.py` uses the same local store, so every run, metric,
@@ -172,6 +191,9 @@ is a slightly different experiment that can be compared in the UI.
 - The best weights are additionally logged as an MLflow PythonModel (`mlflow.pyfunc.log_model`)
   with the wrapper from `src/yolo_model.py`, then registered with `mlflow.register_model` as a
   new version of `yolo-detector`. Every training run adds the next version.
+
+An alias names one version for a purpose. Give the version you want to deploy the `champion`
+alias (see step 6); `check_champion.py` reports whether that alias currently exists.
 
 Ultralytics ships its own MLflow callback. The shared training step in `src/training.py`
 disables it during training so the explicit logs in `train_and_save.py` are the only ones.
