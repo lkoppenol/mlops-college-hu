@@ -72,6 +72,9 @@ def train_model(name: str | None = None) -> tuple[Path, float, dict[str, float]]
                 imgsz=IMAGE_SIZE,
                 batch=BATCH_SIZE,
                 lr0=learning_rate,
+                # Ultralytics' default optimizer="auto" ignores lr0 on small runs,
+                # so choose SGD explicitly to make the sampled learning rate matter.
+                optimizer="SGD",
                 # Keep outputs in this repository instead of Ultralytics' global runs_dir.
                 save_dir=str(save_dir),
                 verbose=False,

@@ -153,9 +153,10 @@ model, not to run MLflow itself.
 MLflow or save any model.
 
 The shared training step in `src/training.py` samples one hyperparameter per run: it draws a
-learning rate on a log scale between `1e-4` and `1e-1`. Both scripts print the sampled value,
-and `train_and_save.py` logs it as `lr0`, so each MLflow run is a slightly different experiment
-that can be compared in the UI.
+learning rate on a log scale between `1e-4` and `1e-1`. Training uses an explicit `SGD`
+optimizer because Ultralytics' default `optimizer="auto"` ignores `lr0` on small runs. Both
+scripts print the sampled value, and `train_and_save.py` logs it as `lr0`, so each MLflow run
+is a slightly different experiment that can be compared in the UI.
 
 `train_and_save.py` uses the same training step and connects it to MLflow:
 
