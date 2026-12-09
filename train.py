@@ -1,6 +1,6 @@
 """Train YOLO and print its performance without touching MLflow.
 
-Run with: uv run train.py
+Run with: uv run --extra cpu train.py
 """
 
 from __future__ import annotations

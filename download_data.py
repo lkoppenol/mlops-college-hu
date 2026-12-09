@@ -1,6 +1,6 @@
 """Download a COCO subset and arrange it as YOLO train/test folders.
 
-Run with: uv run download_data.py --images 16
+Run with: uv run --extra cpu download_data.py --images 16
 """
 
 from __future__ import annotations

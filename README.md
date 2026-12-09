@@ -41,9 +41,22 @@ and the business process are shown for context and are added in later steps.
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
 - Docker, to build and run the inference container
 
-On Linux, `uv sync` installs CPU-only PyTorch wheels to keep downloads and the Docker image
-small. If you have a CUDA GPU and want to use it, remove the `torch` and `torchvision`
-sources from `pyproject.toml`.
+## Installation options
+
+Choose the PyTorch build for your machine when you install dependencies:
+
+| Machine | Command | PyTorch build |
+| ------- | ------- | ------------- |
+| Linux without an NVIDIA GPU | `uv sync --extra cpu` | CPU-only wheels |
+| Windows without an NVIDIA GPU | `uv sync --extra cpu` | CPU-only wheels |
+| macOS | `uv sync --extra cpu` | PyPI default CPU/MPS wheels |
+| Linux or Windows with an NVIDIA GPU | `uv sync --extra cuda` | CUDA 12.6 wheels |
+
+The `cpu` and `cuda` extras are mutually exclusive. Use the same extra on every `uv run`
+command as well, for example `uv run --extra cpu train.py`, because uv otherwise syncs the
+default dependencies again. The CUDA build needs a compatible NVIDIA driver and is not
+available on macOS. The CPU build keeps downloads and the Docker image small, and the
+Dockerfile always uses it.
 
 ## Quickstart
 
@@ -58,13 +71,16 @@ On Windows, follow the [uv installation guide](https://docs.astral.sh/uv/getting
 ### 2. Install dependencies
 
 ```bash
-uv sync
+uv sync --extra cpu
 ```
+
+On a machine with an NVIDIA GPU, use `uv sync --extra cuda` instead; see
+[Installation options](#installation-options).
 
 ### 3. Download the dataset
 
 ```bash
-uv run download_data.py
+uv run --extra cpu download_data.py
 ```
 
 This downloads COCO8, splits it into YOLO-format folders, and writes `data/data.yaml`:
@@ -93,17 +109,18 @@ with a deterministic 75/25 split:
 | 64 | COCO64 | 32 | 32 | 3.7 MB |
 | 100-4952 | COCO2017 val2017 | 75% | 25% | 49 MB + about 0.16 MB per image |
 
-For example, `uv run download_data.py --images 32` gives 16 train and 16 test images, and
-`uv run download_data.py --images 500` gives about 375 train and 125 test images. Custom
-subsets take the first `N` labeled val2017 images and hold out every fourth image for test.
-A 500-image subset downloads about 130 MB; the 4,952-image maximum downloads about 860 MB
-and takes noticeably longer to train. Use `uv run download_data.py --force` to download the
-data again. The `data/` directory is ignored by git, so every clone downloads its own copy.
+For example, `uv run --extra cpu download_data.py --images 32` gives 16 train and 16 test
+images, and `uv run --extra cpu download_data.py --images 500` gives about 375 train and 125
+test images. Custom subsets take the first `N` labeled val2017 images and hold out every
+fourth image for test. A 500-image subset downloads about 130 MB; the 4,952-image maximum
+downloads about 860 MB and takes noticeably longer to train. Use
+`uv run --extra cpu download_data.py --force` to download the data again. The `data/`
+directory is ignored by git, so every clone downloads its own copy.
 
 ### 4. Train and save the model
 
 ```bash
-uv run train_and_save.py
+uv run --extra cpu train_and_save.py
 ```
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
@@ -115,17 +132,17 @@ the next run creates version 2, and so on. Ultralytics' verbose training output 
 script prints only the training and evaluation steps, the sampled learning rate, and the
 precision values.
 
-To train without MLflow and only print the precision metrics, run `uv run train.py`.
+To train without MLflow and only print the precision metrics, run `uv run --extra cpu train.py`.
 
 ### 5. Open the local MLflow UI
 
 ```bash
-uv run mlflow ui --port 5000
+uv run --extra cpu mlflow ui --port 5000
 ```
 
 Open <http://localhost:5000>, choose the `yolo-training` experiment, and inspect the run.
 The **Models** tab shows the registered `yolo-detector` versions.
-MLflow is installed by `uv sync` like any other Python dependency; there is no MLflow
+MLflow is installed by uv like any other Python dependency; there is no MLflow
 container and no remote server.
 
 ### 6. Promote and check a champion model
@@ -133,14 +150,14 @@ container and no remote server.
 Deployment should only ship a version the team trusts. Mark that version by giving it the
 `champion` alias in the MLflow web interface:
 
-1. Start the UI (`uv run mlflow ui --port 5000`) and open the **Models** tab.
+1. Start the UI (`uv run --extra cpu mlflow ui --port 5000`) and open the **Models** tab.
 2. Open the `yolo-detector` model and select the version you want to deploy.
 3. Add an alias named `champion` to that version and save it.
 
 Then check the registry from the command line:
 
 ```bash
-uv run check_champion.py
+uv run --extra cpu check_champion.py
 ```
 
 The script prints `Champion! Ready for deployment` when a version carries the alias, and
@@ -150,7 +167,7 @@ next part of the course uses this check as its release gate.
 ### 7. Run inference with the champion model
 
 ```bash
-uv run infer.py data/train/images/000000000009.jpg
+uv run --extra cpu infer.py data/train/images/000000000009.jpg
 ```
 
 The script checks for the `champion` alias, loads `models:/yolo-detector@champion` through the
@@ -163,7 +180,7 @@ version is aliased, the script stops and points back to step 6.
 Export the champion artifact into the Docker build context, then build and run the image:
 
 ```bash
-uv run mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
+uv run --extra cpu mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
 docker build -t yolo-mlflow .
 docker run -p 8080:8080 yolo-mlflow
 ```
@@ -186,7 +203,7 @@ command is available through `uv run`, so starting the UI does not require Docke
 or a second service:
 
 ```bash
-uv run mlflow ui --port 5000
+uv run --extra cpu mlflow ui --port 5000
 ```
 
 MLflow 3 stores its data locally in two places:
@@ -230,9 +247,9 @@ alias (see step 6); `check_champion.py` reports whether that alias currently exi
 Ultralytics ships its own MLflow callback. The shared training step in `src/training.py`
 disables it during training so the explicit logs in `train_and_save.py` are the only ones.
 
-Run `uv run train.py` for a quick performance check, or `uv run train_and_save.py` to compare
-runs in the UI. The `runs/` and `models/` folders are local scratch space and are ignored by
-git.
+Run `uv run --extra cpu train.py` for a quick performance check, or
+`uv run --extra cpu train_and_save.py` to compare runs in the UI. The `runs/` and `models/`
+folders are local scratch space and are ignored by git.
 
 `infer.py` loads `models:/yolo-detector@champion` with `mlflow.pyfunc.load_model`, runs it on
 the image path from the command line, and prints the detections. It refuses to run until a

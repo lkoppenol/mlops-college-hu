@@ -12,11 +12,11 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
 
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project --extra cpu
 
 COPY docker/app.py ./docker/app.py
 # Exported with:
-# uv run mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
+# uv run --extra cpu mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
 COPY docker/model ./model
 
 EXPOSE 8080

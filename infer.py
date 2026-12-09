@@ -1,6 +1,6 @@
 """Run inference with the champion model on one image.
 
-Run with: uv run infer.py data/train/images/000000000009.jpg
+Run with: uv run --extra cpu infer.py data/train/images/000000000009.jpg
 """
 
 from __future__ import annotations

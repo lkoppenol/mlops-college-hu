@@ -44,7 +44,7 @@ def random_learning_rate() -> float:
 def ensure_dataset() -> None:
     """Stop early with a helpful message when the dataset is missing."""
     if not Path(DATA_YAML).exists():
-        raise SystemExit(f"{DATA_YAML} not found. Run `uv run download_data.py` first.")
+        raise SystemExit(f"{DATA_YAML} not found. Run `uv run --extra cpu download_data.py` first.")
 
 
 def train_model(name: str | None = None) -> tuple[Path, float, dict[str, float]]:

@@ -1,6 +1,6 @@
 """Serve the exported champion model over HTTP.
 
-Run with: uv run gunicorn --chdir docker --bind 0.0.0.0:8080 app:app
+Run with: uv run --extra cpu gunicorn --chdir docker --bind 0.0.0.0:8080 app:app
 """
 
 from __future__ import annotations

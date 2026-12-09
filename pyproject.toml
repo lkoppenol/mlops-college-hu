@@ -7,18 +7,43 @@ dependencies = [
     "gunicorn>=26.0.0",
     "mlflow>=3.18.0",
     "pyyaml>=6.0",
-    "torch>=2.0; sys_platform == 'linux'",
-    "torchvision>=0.15; sys_platform == 'linux'",
     "ultralytics>=8.4.228",
 ]
 
-# CPU-only PyTorch on Linux keeps installs and the Docker image small; this
-# teaching repository trains on a few images and does not need CUDA.
+# Pick exactly one PyTorch build when syncing:
+#   uv sync --extra cpu   Linux, Windows, and macOS
+#   uv sync --extra cuda  Linux or Windows with an NVIDIA GPU
+[project.optional-dependencies]
+cpu = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+]
+cuda = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+]
+
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+# CPU-only wheels keep installs and the Docker image small. macOS has no CUDA
+# wheels and keeps using PyPI's default CPU/MPS build.
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
 [tool.uv.sources]
-torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
-torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cu126", extra = "cuda" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cu126", extra = "cuda" },
+]

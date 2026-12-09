@@ -1,6 +1,6 @@
 """Check whether the registered model is aliased as champion.
 
-Run with: uv run check_champion.py
+Run with: uv run --extra cpu check_champion.py
 """
 
 from __future__ import annotations
