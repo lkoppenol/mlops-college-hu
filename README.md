@@ -5,9 +5,9 @@ A teaching repository for **MLflow**, **YOLO object detection**, **model version
 model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
-MLflow dependency, the dataset downloader, and two YOLO training scripts: one prints
-precision, the other logs precision and registers the model. Deployment is added in a follow-up
-step.
+MLflow dependency, the dataset downloader, two YOLO training scripts (one prints precision,
+the other logs precision and registers the model), a champion-alias check, and an inference
+script. Deployment is added in a follow-up step.
 
 ## Process overview
 
@@ -147,6 +147,17 @@ The script prints `Champion! Ready for deployment` when a version carries the al
 `No champion, not ready for deployment` when no version does. The deployment step in the
 next part of the course uses this check as its release gate.
 
+### 7. Run inference with the champion model
+
+```bash
+uv run infer.py data/train/images/000000000009.jpg
+```
+
+The script checks for the `champion` alias, loads `models:/yolo-detector@champion` through the
+same MLflow PythonModel wrapper that deployment uses, and prints each detected class with its
+confidence and bounding box. Run it without an argument to use a COCO8 training image. If no
+version is aliased, the script stops and points back to step 6.
+
 ## Local MLflow
 
 MLflow runs inside the same uv-managed environment as the rest of the project. The `mlflow`
@@ -201,6 +212,10 @@ disables it during training so the explicit logs in `train_and_save.py` are the 
 Run `uv run train.py` for a quick performance check, or `uv run train_and_save.py` to compare
 runs in the UI. The `runs/` and `models/` folders are local scratch space and are ignored by
 git.
+
+`infer.py` loads `models:/yolo-detector@champion` with `mlflow.pyfunc.load_model`, runs it on
+the image path from the command line, and prints the detections. It refuses to run until a
+version has the `champion` alias.
 
 ## Why COCO8?
 
