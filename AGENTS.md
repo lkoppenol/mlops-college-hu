@@ -9,28 +9,27 @@ This is a teaching repository for MLflow, YOLO object detection, model versionin
 ## Toolchain
 
 - Python 3.12.
-- `uv` for dependency and environment management. Use `uv` only: no pip commands and no manual virtualenv activation. Sync with `uv sync --extra cpu`, or `uv sync --extra cuda` on a machine with an NVIDIA GPU.
+- `uv` for dependency and environment management. Use `uv` only: no pip commands and no manual virtualenv activation. Sync with `uv sync`; on an NVIDIA machine, switch the PyTorch index URL in `pyproject.toml` to the CUDA 12.6 index first (see the README).
 - Docker for deployment.
 - Everything runs locally. MLflow is a Python dependency, not a container: run metadata and registered models live in `mlflow.db`, while artifacts live in `mlruns/`. There are no cloud services.
 
 ## Common commands
 
 ```bash
-uv sync --extra cpu                    # install dependencies for a CPU-only machine
-uv sync --extra cuda                   # install dependencies for an NVIDIA GPU machine
-uv run --extra cpu train.py            # train the YOLO model and print performance
-uv run --extra cpu train_and_save.py   # train, log to MLflow, and register the model
-uv run --extra cpu mlflow ui --port 5000  # open the tracking UI at http://localhost:5000
-uv run --extra cpu check_champion.py   # check whether a version has the champion alias
-uv run --extra cpu infer.py <image>    # run the champion model on an image path
-uv run --extra cpu mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
+uv sync                                # install dependencies (CPU PyTorch by default)
+uv run train.py                        # train the YOLO model and print performance
+uv run train_and_save.py               # train, log to MLflow, and register the model
+uv run mlflow ui --port 5000           # open the tracking UI at http://localhost:5000
+uv run check_champion.py               # check whether a version has the champion alias
+uv run infer.py <image>                # run the champion model on an image path
+uv run mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
                                        # export the champion for the Docker build
 docker build -t yolo-mlflow .          # build the inference image
 docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:8080
 ```
 
-Use `--extra cuda` instead of `--extra cpu` on an NVIDIA machine. The extra must be passed to
-every `uv run` command, not just `uv sync`.
+On an NVIDIA machine, change the `pytorch` index URL in `pyproject.toml` to
+`https://download.pytorch.org/whl/cu126` and run `uv sync` again.
 
 ## Project structure
 

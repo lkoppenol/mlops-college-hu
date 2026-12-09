@@ -1,6 +1,6 @@
 """Train YOLO, log the run to MLflow, and register the model.
 
-Run with: uv run --extra cpu train_and_save.py
+Run with: uv run train_and_save.py
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def train_and_save() -> str:
         mlflow.log_artifacts(save_dir, artifact_path="training")
         print(f"MLflow run id: {run.info.run_id}")
         print(f"Registered model: models:/{MODEL_NAME}/{model_version.version}")
-        print("Open the results with: uv run --extra cpu mlflow ui --port 5000")
+        print("Open the results with: uv run mlflow ui --port 5000")
         return run.info.run_id
 
 
