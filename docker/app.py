@@ -19,11 +19,62 @@ MODEL_PATH = Path(os.environ.get("MODEL_PATH", "/app/model"))
 app = Flask(__name__)
 model = mlflow.pyfunc.load_model(str(MODEL_PATH))
 
+INDEX_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>YOLO object detection</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  img { max-width: 100%; }
+  li { margin: 0.25rem 0; }
+</style>
+</head>
+<body>
+<h1>YOLO object detection</h1>
+<p>Upload an image and the champion model will list what it detects.</p>
+<form id="form">
+  <input type="file" name="image" accept="image/*" required>
+  <button type="submit">Detect objects</button>
+</form>
+<p id="status"></p>
+<img id="preview" hidden>
+<ul id="detections"></ul>
+<script>
+const form = document.getElementById("form");
+const status = document.getElementById("status");
+const preview = document.getElementById("preview");
+const detections = document.getElementById("detections");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  status.textContent = "Running the model...";
+  detections.innerHTML = "";
+  preview.src = URL.createObjectURL(form.image.files[0]);
+  preview.hidden = false;
+  const response = await fetch("/predict", { method: "POST", body: new FormData(form) });
+  if (!response.ok) {
+    status.textContent = "Prediction failed.";
+    return;
+  }
+  const data = await response.json();
+  status.textContent = data.detections.length + " detection(s)";
+  for (const detection of data.detections) {
+    const box = detection.box_xyxy.map((value) => value.toFixed(0)).join(", ");
+    const item = document.createElement("li");
+    item.textContent = detection.class + " (" + detection.confidence.toFixed(2) + ") [" + box + "]";
+    detections.appendChild(item);
+  }
+});
+</script>
+</body>
+</html>"""
+
 
 @app.get("/")
-def index() -> dict[str, str]:
-    """Describe how to call the service."""
-    return {"message": "POST an image file in the 'image' field to /predict"}
+def index() -> str:
+    """Show a small page that uploads an image and displays the detections."""
+    return INDEX_HTML
 
 
 @app.get("/health")

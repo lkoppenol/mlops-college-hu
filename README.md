@@ -170,8 +170,11 @@ docker run -p 8080:8080 yolo-mlflow
 ```
 
 The export copies only the version that carries the `champion` alias. Because the model is
-baked into the image, the container needs no MLflow store, volumes, or network access. From
-another terminal, check the service and send an image:
+baked into the image, the container needs no MLflow store, volumes, or network access. Open
+<http://localhost:8080>, choose an image, and press **Detect objects**: the page shows the
+image and lists each detected class with its confidence and bounding box.
+
+The same endpoints are available from the command line:
 
 ```bash
 curl http://localhost:8080/health
@@ -244,7 +247,8 @@ version has the `champion` alias.
 `Dockerfile` builds the inference image from three pieces: the uv environment described by
 `pyproject.toml` and `uv.lock`, the Flask service in `docker/app.py`, and the champion artifact
 exported into `docker/model/`. At startup the service loads that artifact once with
-`mlflow.pyfunc.load_model` and serves `/health` and `/predict`.
+`mlflow.pyfunc.load_model` and serves a small upload page at `/`, plus `/health` and
+`/predict`.
 
 The champion is resolved when you export, not when the container starts. Each image is
 therefore pinned to the version that was aliased at build time, and promoting a new champion
