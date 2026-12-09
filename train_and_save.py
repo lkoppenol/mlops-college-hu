@@ -5,7 +5,11 @@ Run with: uv run train_and_save.py
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import mlflow
+from mlflow.data.meta_dataset import MetaDataset
+from mlflow.data.sources import LocalArtifactDatasetSource
 
 from src.training import (
     BASE_MODEL,
@@ -20,6 +24,17 @@ from src.yolo_model import YoloModel
 EXPERIMENT_NAME = "yolo-training"
 MODEL_ARTIFACT_NAME = "model"
 MODEL_NAME = "yolo-detector"
+DATA_DIR = Path("data")
+DATASET_NAME = "coco-training-data"
+
+
+def log_training_dataset() -> None:
+    """Log the downloaded dataset files as the current run's training dataset."""
+    # A dataset input records where the training data came from, without
+    # copying the image and label files into the artifact store.
+    source = LocalArtifactDatasetSource(DATA_DIR.resolve().as_posix())
+    dataset = MetaDataset(source, name=DATASET_NAME)
+    mlflow.log_input(dataset, context="training")
 
 
 def train_and_save() -> str:
@@ -28,6 +43,7 @@ def train_and_save() -> str:
     mlflow.set_experiment(EXPERIMENT_NAME)
 
     with mlflow.start_run() as run:
+        log_training_dataset()
         save_dir, learning_rate, metrics = train_model(run.info.run_id)
         mlflow.log_params(
             {
