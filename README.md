@@ -6,8 +6,8 @@ model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
 MLflow dependency, the dataset downloader, two YOLO training scripts (one prints precision,
-the other logs precision and registers the model), a champion-alias check, and an inference
-script. Deployment is added in a follow-up step.
+the other logs precision and registers the model), a champion-alias check, an inference
+script, and a Docker image that serves the champion over HTTP.
 
 ## Process overview
 
@@ -32,14 +32,14 @@ flowchart TB
 ```
 
 Preprocessing turns the downloaded data into YOLO train/test folders, the train-and-save
-script registers an MLflow model artifact, and that registered model is what an inference
-service loads. The inference service, monitoring, and business process are shown for context
-and are added in later steps.
+script registers an MLflow model artifact, and that registered model is what the inference
+service loads. The inference service is the Docker container in this repository; monitoring
+and the business process are shown for context and are added in later steps.
 
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
-- Docker, for the deployment step later
+- Docker, to build and run the inference container
 
 On Linux, `uv sync` installs CPU-only PyTorch wheels to keep downloads and the Docker image
 small. If you have a CUDA GPU and want to use it, remove the `torch` and `torchvision`
@@ -158,6 +158,27 @@ same MLflow PythonModel wrapper that deployment uses, and prints each detected c
 confidence and bounding box. Run it without an argument to use a COCO8 training image. If no
 version is aliased, the script stops and points back to step 6.
 
+### 8. Serve the champion model in a container
+
+Export the champion artifact into the Docker build context, then build and run the image:
+
+```bash
+uv run mlflow artifacts download -u models:/yolo-detector@champion -d docker/model
+docker build -t yolo-mlflow .
+docker run -p 8080:8080 yolo-mlflow
+```
+
+The export copies only the version that carries the `champion` alias. Because the model is
+baked into the image, the container needs no MLflow store, volumes, or network access. From
+another terminal, check the service and send an image:
+
+```bash
+curl http://localhost:8080/health
+curl -F image=@data/train/images/000000000009.jpg http://localhost:8080/predict
+```
+
+`/predict` accepts a multipart image file and returns the detections as JSON.
+
 ## Local MLflow
 
 MLflow runs inside the same uv-managed environment as the rest of the project. The `mlflow`
@@ -174,8 +195,8 @@ MLflow 3 stores its data locally in two places:
 - `mlruns/`: run artifacts such as model weights and training outputs
 
 Both are ignored by git. `train_and_save.py` uses the same local store, so every run, metric,
-and artifact stays on your machine. Docker is only used later to serve the final trained
-model, not to run MLflow itself.
+and artifact stays on your machine. Docker is only used to serve the final trained model, not
+to run MLflow itself.
 
 ## Training and tracking
 
@@ -216,6 +237,20 @@ git.
 `infer.py` loads `models:/yolo-detector@champion` with `mlflow.pyfunc.load_model`, runs it on
 the image path from the command line, and prints the detections. It refuses to run until a
 version has the `champion` alias.
+
+## Container deployment
+
+`Dockerfile` builds the inference image from three pieces: the uv environment described by
+`pyproject.toml` and `uv.lock`, the Flask service in `docker/app.py`, and the champion artifact
+exported into `docker/model/`. At startup the service loads that artifact once with
+`mlflow.pyfunc.load_model` and serves `/health` and `/predict`.
+
+The champion is resolved when you export, not when the container starts. Each image is
+therefore pinned to the version that was aliased at build time, and promoting a new champion
+means exporting again and rebuilding. As an alternative, a service could load
+`models:/yolo-detector@champion` at startup from a mounted `mlflow.db` and `mlruns/`; that
+picks up promotions on restart but makes the container depend on the host store's absolute
+paths.
 
 ## Why COCO8?
 

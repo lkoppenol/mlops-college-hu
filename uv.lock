@@ -1467,6 +1467,8 @@ name = "mlops-college-hu"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "flask" },
+    { name = "gunicorn" },
     { name = "mlflow" },
     { name = "pyyaml" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
@@ -1476,6 +1478,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "flask", specifier = ">=3.1.0" },
+    { name = "gunicorn", specifier = ">=26.0.0" },
     { name = "mlflow", specifier = ">=3.18.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.0", index = "https://download.pytorch.org/whl/cpu" },
