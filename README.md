@@ -108,10 +108,12 @@ uv run train_and_save.py
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
 the training images, reports train and validation precision, and logs only those precision
-metrics, the parameters, the training artifacts, and the best model to MLflow. It also
-registers the model as a new `yolo-detector` version: the first run creates version 1, the
-next run creates version 2, and so on. Ultralytics' verbose training output is hidden; the
-script prints only the training and evaluation steps and the precision values.
+metrics, the parameters, the training artifacts, and the best model to MLflow. Every run
+samples a random learning rate (`lr0`) between `1e-4` and `1e-1` and logs it as a parameter.
+It also registers the model as a new `yolo-detector` version: the first run creates version 1,
+the next run creates version 2, and so on. Ultralytics' verbose training output is hidden; the
+script prints only the training and evaluation steps, the sampled learning rate, and the
+precision values.
 
 To train without MLflow and only print the precision metrics, run `uv run train.py`.
 
@@ -150,12 +152,17 @@ model, not to run MLflow itself.
 `train.py` fine-tunes YOLO and reports train and validation precision. It does not import
 MLflow or save any model.
 
+The shared training step in `src/training.py` samples one hyperparameter per run: it draws a
+learning rate on a log scale between `1e-4` and `1e-1`. Both scripts print the sampled value,
+and `train_and_save.py` logs it as `lr0`, so each MLflow run is a slightly different experiment
+that can be compared in the UI.
+
 `train_and_save.py` uses the same training step and connects it to MLflow:
 
 - `mlflow.set_experiment("yolo-training")` groups all training attempts.
 - `mlflow.start_run()` creates one run per execution.
-- Parameters such as the base model, epochs, image size, and batch size are logged with
-  `mlflow.log_params`.
+- Parameters such as the base model, epochs, image size, batch size, and the sampled learning
+  rate (`lr0`) are logged with `mlflow.log_params`.
 - Train and validation precision are logged as `train/precision` and `val/precision`.
   The scripts hide Ultralytics' verbose output and print only the training and evaluation
   steps and those precision values.

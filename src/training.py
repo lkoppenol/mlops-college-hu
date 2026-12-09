@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from io import StringIO
+from math import log10
 from pathlib import Path
+from random import uniform
 from uuid import uuid4
 
 from ultralytics import YOLO, settings
@@ -17,6 +19,8 @@ BASE_MODEL = "yolo11n.pt"
 EPOCHS = 1
 IMAGE_SIZE = 320
 BATCH_SIZE = 4
+LEARNING_RATE_MIN = 1e-4
+LEARNING_RATE_MAX = 1e-1
 
 
 @contextmanager
@@ -31,18 +35,28 @@ def quiet() -> Iterator[None]:
         LOGGER.disabled = was_disabled
 
 
+def random_learning_rate() -> float:
+    """Draw a learning rate on a log scale so each order of magnitude is equally likely."""
+    exponent = uniform(log10(LEARNING_RATE_MIN), log10(LEARNING_RATE_MAX))
+    return 10.0**exponent
+
+
 def ensure_dataset() -> None:
     """Stop early with a helpful message when the dataset is missing."""
     if not Path(DATA_YAML).exists():
         raise SystemExit(f"{DATA_YAML} not found. Run `uv run download_data.py` first.")
 
 
-def train_model(name: str | None = None) -> tuple[Path, dict[str, float]]:
-    """Train on the training split and return the output dir and precision metrics."""
+def train_model(name: str | None = None) -> tuple[Path, float, dict[str, float]]:
+    """Train on the training split and return the output dir, learning rate, and precision."""
     ensure_dataset()
     MODELS_DIR.mkdir(exist_ok=True)
     model = YOLO(str(MODELS_DIR / BASE_MODEL))
     save_dir = Path("runs") / (name or uuid4().hex)
+
+    # Sampling one hyperparameter per run, here the learning rate, gives the
+    # MLflow runs something meaningful to compare.
+    learning_rate = random_learning_rate()
 
     # Ultralytics 8.4 enables its own MLflow logging when mlflow is installed.
     # Disable it during training so the scripts control what is logged.
@@ -50,12 +64,14 @@ def train_model(name: str | None = None) -> tuple[Path, dict[str, float]]:
     settings.update({"mlflow": False})
     try:
         print("Training model")
+        print(f"lr0: {learning_rate:.6f}")
         with quiet():
             model.train(
                 data=DATA_YAML,
                 epochs=EPOCHS,
                 imgsz=IMAGE_SIZE,
                 batch=BATCH_SIZE,
+                lr0=learning_rate,
                 # Keep outputs in this repository instead of Ultralytics' global runs_dir.
                 save_dir=str(save_dir),
                 verbose=False,
@@ -76,7 +92,7 @@ def train_model(name: str | None = None) -> tuple[Path, dict[str, float]]:
         "train/precision": float(results.results_dict["metrics/precision(B)"]),
         "val/precision": float(model.trainer.metrics["metrics/precision(B)"]),
     }
-    return save_dir, metrics
+    return save_dir, learning_rate, metrics
 
 
 def print_metrics(metrics: dict[str, float]) -> None:

@@ -23,12 +23,12 @@ MODEL_NAME = "yolo-detector"
 
 
 def train_and_save() -> str:
-    """Train YOLO, log precision and artifacts, register the model, and return the run id."""
+    """Train YOLO, log the learning rate and precision, register the model, and return the run id."""
     # One experiment groups all training attempts; each run is one attempt.
     mlflow.set_experiment(EXPERIMENT_NAME)
 
     with mlflow.start_run() as run:
-        save_dir, metrics = train_model(run.info.run_id)
+        save_dir, learning_rate, metrics = train_model(run.info.run_id)
         mlflow.log_params(
             {
                 "base_model": BASE_MODEL,
@@ -36,6 +36,7 @@ def train_and_save() -> str:
                 "epochs": EPOCHS,
                 "imgsz": IMAGE_SIZE,
                 "batch": BATCH_SIZE,
+                "lr0": learning_rate,
             }
         )
         mlflow.log_metrics(metrics)
