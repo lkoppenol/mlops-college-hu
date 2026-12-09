@@ -41,23 +41,6 @@ and the business process are shown for context and are added in later steps.
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 automatically)
 - Docker, to build and run the inference container
 
-## Installation options
-
-`uv sync` installs a CPU-only PyTorch build on Linux and Windows, which keeps downloads and
-the Docker image small. macOS uses PyPI's default CPU/MPS wheels.
-
-| Machine | Install | PyTorch build |
-| ------- | ------- | ------------- |
-| Linux without an NVIDIA GPU | `uv sync` | CPU-only wheels |
-| Windows without an NVIDIA GPU | `uv sync` | CPU-only wheels |
-| macOS | `uv sync` | PyPI default CPU/MPS wheels |
-| Linux or Windows with an NVIDIA GPU | Change the index URL, then `uv sync` | CUDA 12.6 wheels |
-
-For an NVIDIA GPU, change the `pytorch` index URL in `pyproject.toml` from
-`https://download.pytorch.org/whl/cpu` to `https://download.pytorch.org/whl/cu126`, then run
-`uv sync` again. The CUDA build needs a compatible NVIDIA driver and is not available on
-macOS. The Dockerfile always builds with the CPU wheels.
-
 ## Quickstart
 
 ### 1. Install uv
@@ -74,7 +57,10 @@ On Windows, follow the [uv installation guide](https://docs.astral.sh/uv/getting
 uv sync
 ```
 
-On a machine with an NVIDIA GPU, follow [Installation options](#installation-options) first.
+On a machine with an NVIDIA GPU, change the `pytorch` index URL in `pyproject.toml` from
+`https://download.pytorch.org/whl/cpu` to `https://download.pytorch.org/whl/cu126`, then run
+`uv sync` again. The CUDA build needs a compatible NVIDIA driver and is not available on
+macOS. The Dockerfile always builds with the CPU wheels.
 
 ### 3. Download the dataset
 
