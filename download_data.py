@@ -25,7 +25,7 @@ VAL_IMAGE_URL = "http://images.cocodataset.org/val2017"
 # built from the labeled val2017 images instead of downloading the full COCO set.
 PRESET_IMAGES = (8, 16, 32, 64)
 CUSTOM_MIN = 100
-MAX_IMAGES = 4953  # Labeled val2017 images; 47 of the 5000 val2017 images have no annotations.
+MAX_IMAGES = 4952  # Labeled val2017 images; 48 of the 5000 val2017 images have no annotations.
 
 # All subsets use the standard 80 COCO classes; reuse their names from the Ultralytics config.
 COCO_NAMES = YAML.load(check_yaml("coco8.yaml"))["names"]

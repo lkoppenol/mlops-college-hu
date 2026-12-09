@@ -90,12 +90,12 @@ with a deterministic 75/25 split:
 | 16 | COCO16 | 8 | 8 | 1.1 MB |
 | 32 | COCO32 | 16 | 16 | 2.0 MB |
 | 64 | COCO64 | 32 | 32 | 3.7 MB |
-| 100-4953 | COCO2017 val2017 | 75% | 25% | 49 MB + about 0.16 MB per image |
+| 100-4952 | COCO2017 val2017 | 75% | 25% | 49 MB + about 0.16 MB per image |
 
 For example, `uv run download_data.py --images 32` gives 16 train and 16 test images, and
 `uv run download_data.py --images 500` gives about 375 train and 125 test images. Custom
 subsets take the first `N` labeled val2017 images and hold out every fourth image for test.
-A 500-image subset downloads about 130 MB; the 4,953-image maximum downloads about 860 MB
+A 500-image subset downloads about 130 MB; the 4,952-image maximum downloads about 860 MB
 and takes noticeably longer to train. Use `uv run download_data.py --force` to download the
 data again. The `data/` directory is ignored by git, so every clone downloads its own copy.
 
