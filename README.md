@@ -6,7 +6,8 @@ model, track the experiment, register a version, and serve it in a container.
 
 The repository is built step by step. It currently contains the uv project setup, the local
 MLflow dependency, the dataset downloader, and two YOLO training scripts: one prints
-performance, the other logs and registers the model. Deployment is added in a follow-up step.
+precision, the other logs precision and registers the model. Deployment is added in a follow-up
+step.
 
 ## Process overview
 
@@ -106,12 +107,13 @@ uv run train_and_save.py
 ```
 
 The first run downloads `yolo11n.pt` into `models/`. The script fine-tunes it for 1 epoch on
-the training images, evaluates on the test images, and logs parameters, train/validation/
-test metrics, the training artifacts, and the best model to MLflow. It also registers the
-model as a new `yolo-detector` version: the first run creates version 1, the next run creates
-version 2, and so on. The script prints both the run id and the registered model URI.
+the training images, reports train and validation precision, and logs only those precision
+metrics, the parameters, the training artifacts, and the best model to MLflow. It also
+registers the model as a new `yolo-detector` version: the first run creates version 1, the
+next run creates version 2, and so on. Ultralytics' verbose training output is hidden; the
+script prints only the training and evaluation steps and the precision values.
 
-To train without MLflow and only print the performance metrics, run `uv run train.py`.
+To train without MLflow and only print the precision metrics, run `uv run train.py`.
 
 ### 5. Open the local MLflow UI
 
@@ -145,8 +147,8 @@ model, not to run MLflow itself.
 
 ## Training and tracking
 
-`train.py` fine-tunes YOLO and evaluates it on the test split, then prints the performance
-metrics. It does not import MLflow or save any model.
+`train.py` fine-tunes YOLO and reports train and validation precision. It does not import
+MLflow or save any model.
 
 `train_and_save.py` uses the same training step and connects it to MLflow:
 
@@ -154,8 +156,9 @@ metrics. It does not import MLflow or save any model.
 - `mlflow.start_run()` creates one run per execution.
 - Parameters such as the base model, epochs, image size, and batch size are logged with
   `mlflow.log_params`.
-- Training losses and validation metrics are logged from the Ultralytics results as
-  `train/*` and `val/*`. A separate evaluation on the test split is logged as `test/*`.
+- Train and validation precision are logged as `train/precision` and `val/precision`.
+  The scripts hide Ultralytics' verbose output and print only the training and evaluation
+  steps and those precision values.
 - The Ultralytics output folder (including `results.csv`, plots, and weights) is stored as
   the run's `training` artifact.
 - The best weights are additionally logged as an MLflow PythonModel (`mlflow.pyfunc.log_model`)

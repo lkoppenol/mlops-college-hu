@@ -9,9 +9,8 @@ from src.training import print_metrics, train_model
 
 
 def main() -> None:
-    """Train the model and print the train, validation, and test metrics."""
-    save_dir, metrics = train_model()
-    print(f"Training outputs: {save_dir}")
+    """Train the model and print the train and validation precision."""
+    _, metrics = train_model()
     print_metrics(metrics)
 
 
