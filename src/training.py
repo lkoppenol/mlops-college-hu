@@ -56,6 +56,7 @@ def train_model(name: str | None = None) -> tuple[Path, float, dict[str, float]]
 
     # Sampling one hyperparameter per run, here the learning rate, gives the
     # MLflow runs something meaningful to compare.
+    # TODO: assignment 3a, change the learning rate to create a better model. @deepseek
     learning_rate = random_learning_rate()
 
     # Ultralytics 8.4 enables its own MLflow logging when mlflow is installed.
@@ -91,6 +92,9 @@ def train_model(name: str | None = None) -> tuple[Path, float, dict[str, float]]
     finally:
         settings.update({"mlflow": original_mlflow_setting})
 
+    # TODO: assignment 2, change the performance metric from precision to recall.
+    # The possible metric keys are listed in the DetMetrics.results_dict reference:
+    # https://docs.ultralytics.com/reference/utils/metrics/#ultralytics.utils.metrics.DetMetrics.results_dict @deepseek
     metrics = {
         "train/precision": float(results.results_dict["metrics/precision(B)"]),
         "val/precision": float(model.trainer.metrics["metrics/precision(B)"]),
