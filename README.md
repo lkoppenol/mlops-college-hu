@@ -62,6 +62,13 @@ On a machine with an NVIDIA GPU, change the `pytorch` index URL in `pyproject.to
 `uv sync` again. The CUDA build needs a compatible NVIDIA driver and is not available on
 macOS. The Dockerfile always builds with the CPU wheels.
 
+On an outdated Mac, such as an Intel Mac or a macOS release older than 15, the newest torch
+and opencv wheels are not available, and the newest numpy, pandas, and scipy need numpy 2,
+which does not work with torch 2.2.2. The `constraint-dependencies` in `pyproject.toml` pin
+macOS to the last releases that still publish Intel and older-macOS wheels: torch 2.2.2,
+torchvision 0.17.2, numpy 1.26, and opencv 4.10. `uv sync` selects them automatically, and
+`uv.lock` stores both the macOS and the other-platform versions.
+
 ### 3. Download the dataset
 
 ```bash

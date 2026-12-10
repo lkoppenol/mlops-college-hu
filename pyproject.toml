@@ -12,6 +12,19 @@ dependencies = [
     "ultralytics>=8.4.228",
 ]
 
+# Current torch and opencv wheels require macOS 14 and 15, so outdated Macs
+# cannot install them. Current numpy, pandas, and scipy also need numpy 2, which
+# is ABI-incompatible with torch 2.2.2. On macOS, stay on the last releases that
+# still publish Intel and older-macOS wheels; other platforms keep the newest
+# versions.
+[tool.uv]
+constraint-dependencies = [
+    "numpy<2; sys_platform == 'darwin'",
+    "opencv-python==4.10.0.84; sys_platform == 'darwin'",
+    "torch==2.2.2; sys_platform == 'darwin'",
+    "torchvision==0.17.2; sys_platform == 'darwin'",
+]
+
 # CPU-only wheels keep installs and the Docker image small. On a machine with
 # an NVIDIA GPU, change the URL below to https://download.pytorch.org/whl/cu126
 # and run `uv sync` again to get the CUDA 12.6 build. macOS falls back to

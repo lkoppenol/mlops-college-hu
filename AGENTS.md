@@ -31,6 +31,10 @@ docker run -p 8080:8080 yolo-mlflow    # serve the model at http://localhost:808
 On an NVIDIA machine, change the `pytorch` index URL in `pyproject.toml` to
 `https://download.pytorch.org/whl/cu126` and run `uv sync` again.
 
+macOS is pinned to older wheels (torch 2.2.2, torchvision 0.17.2, numpy 1.26,
+opencv 4.10) so Intel Macs and outdated macOS releases keep working. `uv sync`
+selects them automatically; do not remove the macOS constraints.
+
 ## Project structure
 
 ```text
