@@ -21,6 +21,10 @@ from src.training import (
 )
 from src.yolo_model import YoloModel
 
+# Assignment 1: An MLflow experiment groups related runs. Rename this
+# experiment to something of your own, for example "yolo-training-yourname",
+# then run the script again and find your experiment in the MLflow UI. Your old
+# runs stay in the old experiment, so you can compare both.
 EXPERIMENT_NAME = "yolo-training"
 MODEL_ARTIFACT_NAME = "model"
 MODEL_NAME = "yolo-detector"
@@ -41,6 +45,11 @@ def train_and_save() -> str:
     """Train YOLO, log the learning rate and precision, register the model, and return the run id."""
     # One experiment groups all training attempts; each run is one attempt.
     mlflow.set_experiment(EXPERIMENT_NAME)
+    # Assignment 3b: Experiment tags describe the whole experiment, not a single
+    # run. This tag marks that every run samples a random learning rate. Change
+    # the tag to describe your experiment, or remove it, and inspect the
+    # experiment page in the MLflow UI.
+    mlflow.set_experiment_tag("randomized learning_rate", "true")
 
     with mlflow.start_run() as run:
         log_training_dataset()

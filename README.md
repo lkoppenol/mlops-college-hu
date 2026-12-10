@@ -257,6 +257,19 @@ git.
 the image path from the command line, and prints the detections. It refuses to run until a
 version has the `champion` alias.
 
+## Assignments
+
+Four comments starting with `Assignment` in the code are the course assignments:
+
+| Assignment | Location | Task |
+| ---------- | -------- | ---- |
+| 1 | `train_and_save.py` (`EXPERIMENT_NAME`) | Change the experiment name to something of your own. |
+| 2 | `src/training.py` (metrics dict) | Change the performance metric from precision to recall. The possible metric keys are listed in the [DetMetrics.results_dict reference](https://docs.ultralytics.com/reference/utils/metrics/#ultralytics.utils.metrics.DetMetrics.results_dict). |
+| 3a | `src/training.py` (`learning_rate`) | Change the learning rate to train a better model. |
+| 3b | `train_and_save.py` (`mlflow.set_experiment_tag`) | Change or remove the `randomized learning_rate` experiment tag. |
+
+Search the source files for `Assignment` to find each task in context.
+
 ## Container deployment
 
 `Dockerfile` builds the inference image from three pieces: the uv environment described by
