@@ -259,7 +259,7 @@ version has the `champion` alias.
 
 ## Assignments
 
-Four `TODO` comments marked `@deepseek` in the code are the course assignments:
+Four comments starting with `Assignment` in the code are the course assignments:
 
 | Assignment | Location | Task |
 | ---------- | -------- | ---- |
@@ -268,7 +268,7 @@ Four `TODO` comments marked `@deepseek` in the code are the course assignments:
 | 3a | `src/training.py` (`learning_rate`) | Change the learning rate to train a better model. |
 | 3b | `train_and_save.py` (`mlflow.set_experiment_tag`) | Change or remove the `randomized learning_rate` experiment tag. |
 
-Search the source files for `TODO: assignment` to find each task in context.
+Search the source files for `Assignment` to find each task in context.
 
 ## Container deployment
 
